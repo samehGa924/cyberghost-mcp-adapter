@@ -9,10 +9,10 @@ from mcp.client.sse import sse_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-_EVIDENCE_ROOT = Path(
-    os.environ.get("CYBERGHOST_EVIDENCE_ROOT", "evidence")
-).expanduser().resolve()
-_SANITIZER_PATH = _EVIDENCE_ROOT / "sanitizer.py"
+_EVIDENCE_ROOT = os.environ.get("CYBERGHOST_EVIDENCE_ROOT", "evidence")
+_SANITIZER_PATH = (
+    Path(_EVIDENCE_ROOT).expanduser().resolve() / "sanitizer.py"
+)
 
 # Unit tests explicitly inject a fake sanitizer module through conftest.py.
 # In normal execution, load only the sanitizer.py file under the configured
