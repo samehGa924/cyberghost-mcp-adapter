@@ -25,14 +25,12 @@ BURP_URL = "http://127.0.0.1:9876"
 MAX_OFFSET = 10000
 TRUNCATION_MARKER = "... (truncated)"
 
-
-
 server = Server(
     "cyberghost-sanitized-burp",
     version="0.1.0",
     instructions=(
         "Read-only Burp HTTP history access. "
-        "Only sanitized, complete records are returned. "
+        "Only sanitized, complete, in-scope records are returned. "
         "No active testing or request sending is available."
     ),
 )
@@ -51,8 +49,9 @@ async def list_tools(ctx, params):
             types.Tool(
                 name="get_sanitized_http_history",
                 description=(
-                    "Fetch one Burp HTTP history record, reject incomplete "
-                    "or truncated records, and return sanitized JSON only."
+                    "Fetch one Burp HTTP history record, reject incomplete, "
+                    "truncated, out-of-scope, or unknown-scope records, and "
+                    "return sanitized in-scope JSON only."
                 ),
                 inputSchema={
                     "type": "object",
@@ -123,10 +122,8 @@ async def fetch_record(offset):
             return json.loads(value)
 
 
-
-
 CYBERGHOST_HISTORY_REGEX = (
-    r"(?i)cyberghost(?:vpn)?\.com|cyberghost\.app"
+    r"(?i)cyberghost(?:vpn)?\\.com|cyberghost\\.app"
 )
 
 
@@ -276,13 +273,11 @@ async def fetch_history_records(count, offset):
     return records
 
 
-
-
 def sanitize_in_scope_record(record, source_name):
     request, response = validate_record(record)
 
     sanitized, report = sanitize_http(
-        request + "\n---RESPONSE---\n" + response,
+        request + "\\n---RESPONSE---\\n" + response,
         source_name=source_name,
     )
 
@@ -389,16 +384,22 @@ async def call_tool(ctx, params):
             if record is None:
                 return error_result("No history record at this offset")
 
-            request, response = validate_record(record)
-
-            sanitized, report = sanitize_http(
-                request + "\n---RESPONSE---\n" + response,
+            result = sanitize_in_scope_record(
+                record,
                 source_name=f"burp_history_offset_{offset}",
             )
 
+            if result["status"] != "accepted":
+                # Do not return rejected sanitized data to the caller. The
+                # scope decision is enforced at the MCP boundary.
+                return error_result(
+                    "Record rejected: host is outside the permitted scope "
+                    "or its scope could not be established"
+                )
+
             output = {
-                "sanitized": sanitized,
-                "report": report,
+                "sanitized": result["sanitized"],
+                "report": result["report"],
             }
 
             return types.CallToolResult(
@@ -412,7 +413,7 @@ async def call_tool(ctx, params):
         except Exception as exc:
             if isinstance(exc, ValueError):
                 return error_result(
-                    "Record rejected: invalid or incomplete data"
+                    "Record rejected: invalid, incomplete, or out-of-scope data"
                 )
 
             return error_result("Sanitization pipeline failed")
@@ -511,6 +512,7 @@ async def call_tool(ctx, params):
 
 server.add_request_handler("tools/list", types.PaginatedRequestParams, list_tools)
 server.add_request_handler("tools/call", types.CallToolRequestParams, call_tool)
+
 
 async def main():
     async with stdio_server() as (read_stream, write_stream):
