@@ -413,7 +413,7 @@ async def call_tool(ctx, params):
         except Exception as exc:
             if isinstance(exc, ValueError):
                 return error_result(
-                    "Record rejected: invalid, incomplete, or out-of-scope data"
+                    "Record rejected: invalid or incomplete data"
                 )
 
             return error_result("Sanitization pipeline failed")

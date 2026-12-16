@@ -153,7 +153,7 @@ def _record(request_host="example.com", in_scope=True):
 
 _VALID_RECORD = _record(in_scope=True)
 _OUT_OF_SCOPE_RECORD = _record(in_scope=False)
-_SIMPLE_RECORD = _record(in_scope=False)
+_SIMPLE_RECORD = _record(in_scope=True)
 
 
 # ---------------------------------------------------------------------------
