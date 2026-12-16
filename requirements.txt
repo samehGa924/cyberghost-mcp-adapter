@@ -1,0 +1,7 @@
+# Direct dependencies for the cyberghost-mcp-adapter MCP server.
+# Pinned to the versions verified in this session's venv.
+# Transitive dependencies (pydantic, starlette, httpx, uvicorn, etc.) are
+# resolved by the installer from these direct pins; do not pin them here.
+mcp==2.3.0
+anyio==4.16.0
+pytest==9.2.0

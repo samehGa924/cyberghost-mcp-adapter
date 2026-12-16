@@ -1,0 +1,23 @@
+  
+# Python environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Testing cache
+.pytest_cache/
+
+# Backup files
+*.bak
+*.backup
+
+# Secrets
+.env
+.env.*
+
+# Investigation scripts
+live_validation.py
+live_investigation.py
