@@ -1,0 +1,40 @@
+name: CI / DevSecOps
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies and security tools
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m pip install bandit==1.7.9 pip-audit==2.10.1
+
+      - name: Run test suite
+        run: .venv/bin/python -m pytest tests/ -W error::RuntimeWarning
+
+      - name: Run Bandit security scan (medium and high severity)
+        run: .venv/bin/python -m bandit -r src/ -ll
+
+      - name: Audit Python dependencies
+        run: .venv/bin/python -m pip_audit -r requirements.txt --desc on

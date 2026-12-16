@@ -88,8 +88,8 @@ Expected: 54 passed, 0 failed, zero warnings.
 |-----------|-------|----------|
 | `tests/test_adapter.py` | 16 | `validate_record`, `parse_history_items`, `sanitize_in_scope_record` |
 | `tests/test_adapter_rejection_categories.py` | 23 | Rejection categories + fetch history markers |
-| `tests/test_adapter_reliability.py` | 15 | Tool registration, unknown tool, connection failures, successful processing, scope enforcement, main startup |
-| **Total** | **57** | |
+| `tests/test_adapter_reliability.py` | 18 | Tool registration, unknown tool, connection failures, successful processing, scope enforcement, main startup, configuration |
+| **Total** | **60** | |
 
 Coverage includes validation, rejection categories, MCP tool schemas, error envelopes, connection failure handling, scope enforcement, and sanitization integrity. No live Burp connection is required for any test.
 
