@@ -14,14 +14,11 @@ _SANITIZER_PATH = (
     Path(_EVIDENCE_ROOT).expanduser().resolve() / "sanitizer.py"
 )
 
-# Unit tests explicitly inject a fake sanitizer module through conftest.py.
-# In normal execution, load only the sanitizer.py file under the configured
-# evidence root; never fall back to an unrelated package on sys.path.
-if os.environ.get("CYBERGHOST_ALLOW_TEST_SANITIZER_MOCK") == "1":
-    try:
-        from sanitizer import sanitize_http, classify_host
-    except ImportError as exc:
-        raise ImportError("Test sanitizer mock is unavailable") from exc
+# Tests may inject a fake module before importing this file. This is detected
+# from the running test process, not a deploy-time environment variable.
+# Production always loads the exact configured file and never searches sys.path.
+if "pytest" in sys.modules and "sanitizer" in sys.modules:
+    _sanitizer_module = sys.modules["sanitizer"]
 else:
     if not _SANITIZER_PATH.is_file():
         raise ImportError(
@@ -39,13 +36,13 @@ else:
     _sanitizer_module = importlib.util.module_from_spec(_sanitizer_spec)
     _sanitizer_spec.loader.exec_module(_sanitizer_module)
 
-    sanitize_http = getattr(_sanitizer_module, "sanitize_http", None)
-    classify_host = getattr(_sanitizer_module, "classify_host", None)
-    if not callable(sanitize_http) or not callable(classify_host):
-        raise ImportError(
-            "External sanitizer must define callable sanitize_http() "
-            "and classify_host() functions"
-        )
+sanitize_http = getattr(_sanitizer_module, "sanitize_http", None)
+classify_host = getattr(_sanitizer_module, "classify_host", None)
+if not callable(sanitize_http) or not callable(classify_host):
+    raise ImportError(
+        "External sanitizer must define callable sanitize_http() "
+        "and classify_host() functions"
+    )
 
 
 BURP_URL = "http://127.0.0.1:9876"
