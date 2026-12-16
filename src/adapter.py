@@ -1,24 +1,51 @@
+import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, types
 from mcp.client.sse import sse_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-_EVIDENCE_ROOT = os.environ.get(
-    "CYBERGHOST_EVIDENCE_ROOT", "evidence"
-)
-if os.path.isdir(_EVIDENCE_ROOT) and _EVIDENCE_ROOT not in sys.path:
-    sys.path.insert(0, _EVIDENCE_ROOT)
+_EVIDENCE_ROOT = Path(
+    os.environ.get("CYBERGHOST_EVIDENCE_ROOT", "evidence")
+).expanduser().resolve()
+_SANITIZER_PATH = _EVIDENCE_ROOT / "sanitizer.py"
 
-try:
-    from sanitizer import sanitize_http, classify_host
-except ImportError as exc:
-    raise ImportError(
-        f"Unable to import sanitizer from {_EVIDENCE_ROOT}: {exc}"
-    ) from exc
+# Unit tests explicitly inject a fake sanitizer module through conftest.py.
+# In normal execution, load only the sanitizer.py file under the configured
+# evidence root; never fall back to an unrelated package on sys.path.
+if os.environ.get("CYBERGHOST_ALLOW_TEST_SANITIZER_MOCK") == "1":
+    try:
+        from sanitizer import sanitize_http, classify_host
+    except ImportError as exc:
+        raise ImportError("Test sanitizer mock is unavailable") from exc
+else:
+    if not _SANITIZER_PATH.is_file():
+        raise ImportError(
+            f"Required sanitizer file not found: {_SANITIZER_PATH}"
+        )
+
+    _sanitizer_spec = importlib.util.spec_from_file_location(
+        "_cyberghost_external_sanitizer", _SANITIZER_PATH
+    )
+    if _sanitizer_spec is None or _sanitizer_spec.loader is None:
+        raise ImportError(
+            f"Unable to load sanitizer from {_SANITIZER_PATH}"
+        )
+
+    _sanitizer_module = importlib.util.module_from_spec(_sanitizer_spec)
+    _sanitizer_spec.loader.exec_module(_sanitizer_module)
+
+    sanitize_http = getattr(_sanitizer_module, "sanitize_http", None)
+    classify_host = getattr(_sanitizer_module, "classify_host", None)
+    if not callable(sanitize_http) or not callable(classify_host):
+        raise ImportError(
+            "External sanitizer must define callable sanitize_http() "
+            "and classify_host() functions"
+        )
 
 
 BURP_URL = "http://127.0.0.1:9876"
