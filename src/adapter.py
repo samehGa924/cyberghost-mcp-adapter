@@ -186,7 +186,7 @@ async def fetch_history_records(count, offset):
             if len(id_blocks) != 1:
                 raise ValueError("Unexpected Burp ID response")
 
-            id_records = parse_history_items(id_blocks[0])
+            id_records = parse_history_items(id_blocks[0], max_items=count)
 
             for item in id_records:
                 record_id = item.get("id") if isinstance(item, dict) else None
@@ -330,7 +330,7 @@ def sanitize_in_scope_record(record, source_name):
     }
 
 
-def parse_history_items(raw_text):
+def parse_history_items(raw_text, max_items=None):
     if not isinstance(raw_text, str):
         raise ValueError("Invalid history response")
 
@@ -359,6 +359,8 @@ def parse_history_items(raw_text):
             raise ValueError("History item must be a JSON object")
 
         records.append(item)
+        if max_items is not None and len(records) > max_items:
+            raise ValueError("History response exceeds requested item count")
         position = end
 
     return records
