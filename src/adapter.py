@@ -8,7 +8,7 @@ from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
 _EVIDENCE_ROOT = os.environ.get(
-    "CYBERGHOST_EVIDENCE_ROOT", "/path/to/cyberghost-evidence"
+    "CYBERGHOST_EVIDENCE_ROOT", "evidence"
 )
 if os.path.isdir(_EVIDENCE_ROOT) and _EVIDENCE_ROOT not in sys.path:
     sys.path.insert(0, _EVIDENCE_ROOT)

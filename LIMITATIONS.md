@@ -74,8 +74,6 @@ Burp's proxy history contained zero additional CyberGhost-matching records beyon
 
 | Limitation | Impact |
 |------------|--------|
-| No Git repository in adapter directory | No version history; backups are file copies only |
-| External sanitizer outside repo (`/path/to/cyberghost-evidence/sanitizer.py`) | Read-only dependency; cannot be modified or audited from within this repo |
 | No `requirements.lock` / full transitive pinning | Reproducibility limited to direct dependency pins |
 | Hermes discovery requires restart for config changes | No hot-reload of MCP servers |
 | Burp history is ephemeral per session | Records may change between validation sessions |

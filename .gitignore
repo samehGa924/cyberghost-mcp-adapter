@@ -1,4 +1,3 @@
-  
 # Python environments
 .venv/
 venv/
@@ -13,6 +12,8 @@ __pycache__/
 # Backup files
 *.bak
 *.backup
+*.bak*
+*.backup*
 
 # Secrets
 .env
@@ -21,17 +22,6 @@ __pycache__/
 # Investigation scripts
 live_validation.py
 live_investigation.py
-
-# All backup variants
-*.backup*
-*.bak*
-
-# Old adapter variant
-src/adapter.pre-cyberghost-filter.py
-
-# All backup variants
-*.backup*
-*.bak*
 
 # Old adapter variant
 src/adapter.pre-cyberghost-filter.py

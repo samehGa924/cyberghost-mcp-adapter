@@ -3,7 +3,7 @@
 ## 1. Startup Order
 
 1. **Burp Suite** must be running first — it exposes the MCP SSE endpoint at `127.0.0.1:9876`.
-   - Command: `java -jar /usr/share/burpsuite/burpsuite.jar --suppress-jre-check --disable-check-for-updates-dialog`
+   - Command: `java -jar /path/to/burpsuite.jar --suppress-jre-check --disable-check-for-updates-dialog`
    - Verify: TCP connect to `127.0.0.1:9876` succeeds.
 
 2. **Burp MCP Proxy** connects to Burp SSE and exposes MCP tools.
@@ -105,14 +105,16 @@ Expected: **54 passed, 0 failed**.
 ### Test files
 - `tests/test_adapter.py` — 16 tests: `validate_record`, `parse_history_items`, `sanitize_in_scope_record`.
 - `tests/test_adapter_rejection_categories.py` — 23 tests: rejection categories + fetch markers.
-- `tests/test_adapter_reliability.py` — 15 tests: registration, unknown tool, connection failures, successful processing, scope enforcement, main startup.
+- `tests/test_adapter_reliability.py` — 18 tests: registration, unknown tool, connection failures, successful processing, scope enforcement, main startup, configuration.
 
 ### Clean virtual environment setup
 ```bash
 python3 -m venv /path/to/venv
-/path/to/venv/bin/pip install -r /path/to/cyberghost-mcp-adapter/requirements.txt
-/path/to/venv/bin/python -m pytest /path/to/cyberghost-mcp-adapter/tests/
+/venv/bin/pip install -r /path/to/cyberghost-mcp-adapter/requirements.txt
+/venv/bin/python -m pytest /path/to/cyberghost-mcp-adapter/tests/
 ```
+
+Expected: **57 passed, 0 failed**.
 
 `requirements.txt` pins direct dependencies only (`mcp==2.3.0`, `anyio==4.16.0`, `pytest==9.2.0`); transitive packages are resolver-managed.
 

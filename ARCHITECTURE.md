@@ -11,7 +11,7 @@ traffic generation.
 
 ### 1. Burp Suite
 - **Role:** Source of HTTP proxy history records.
-- **Process:** `java -jar /usr/share/burpsuite/burpsuite.jar` (PID 3735 observed).
+- **Process:** `java -jar /path/to/burpsuite.jar` (observed process ID varies by session).
 - **Listens on:** `127.0.0.1:9876` (SSE/MCP endpoint).
 - **Access:** Read-only proxy history. No request sending, replay, or modification.
 
