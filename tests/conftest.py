@@ -16,6 +16,8 @@ from unittest.mock import MagicMock
 # Use a non-personal, relative evidence root. The directory need not exist
 # because the sanitizer is mocked in sys.modules below.
 os.environ.setdefault("CYBERGHOST_EVIDENCE_ROOT", "evidence")
+# Explicit opt-in for the in-memory test double; production never enables this.
+os.environ["CYBERGHOST_ALLOW_TEST_SANITIZER_MOCK"] = "1"
 
 
 def _mock_sanitize_http(raw, source_name="test"):
