@@ -100,7 +100,7 @@ cd /path/to/cyberghost-mcp-adapter
 .venv/bin/python -m pytest tests/ -W error::RuntimeWarning
 ```
 
-Expected: **54 passed, 0 failed**.
+Expected: **60 passed, 0 failed**.
 
 ### Test files
 - `tests/test_adapter.py` — 16 tests: `validate_record`, `parse_history_items`, `sanitize_in_scope_record`.
@@ -114,7 +114,7 @@ python3 -m venv /path/to/venv
 /venv/bin/python -m pytest /path/to/cyberghost-mcp-adapter/tests/
 ```
 
-Expected: **57 passed, 0 failed**.
+Expected: **60 passed, 0 failed**.
 
 `requirements.txt` pins direct dependencies only (`mcp==2.3.0`, `anyio==4.16.0`, `pytest==9.2.0`); transitive packages are resolver-managed.
 
