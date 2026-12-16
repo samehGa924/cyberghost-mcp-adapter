@@ -123,7 +123,7 @@ async def fetch_record(offset):
 
 
 CYBERGHOST_HISTORY_REGEX = (
-    r"(?i)cyberghost(?:vpn)?\\.com|cyberghost\\.app"
+    r"(?i)cyberghost(?:vpn)?\.com|cyberghost\.app"
 )
 
 
@@ -277,7 +277,7 @@ def sanitize_in_scope_record(record, source_name):
     request, response = validate_record(record)
 
     sanitized, report = sanitize_http(
-        request + "\\n---RESPONSE---\\n" + response,
+        request + "\n---RESPONSE---\n" + response,
         source_name=source_name,
     )
 
