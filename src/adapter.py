@@ -1,38 +1,60 @@
+import importlib.util
 import json
 import os
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, types
 from mcp.client.sse import sse_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-_EVIDENCE_ROOT = os.environ.get(
-    "CYBERGHOST_EVIDENCE_ROOT", "evidence"
+_EVIDENCE_ROOT = os.environ.get("CYBERGHOST_EVIDENCE_ROOT", "evidence")
+_SANITIZER_PATH = (
+    Path(_EVIDENCE_ROOT).expanduser().resolve() / "sanitizer.py"
 )
-if os.path.isdir(_EVIDENCE_ROOT) and _EVIDENCE_ROOT not in sys.path:
-    sys.path.insert(0, _EVIDENCE_ROOT)
 
-try:
-    from sanitizer import sanitize_http, classify_host
-except ImportError as exc:
+# Tests may inject a fake module before importing this file. This is detected
+# from the running test process, not a deploy-time environment variable.
+# Production always loads the exact configured file and never searches sys.path.
+if "pytest" in sys.modules and "sanitizer" in sys.modules:
+    _sanitizer_module = sys.modules["sanitizer"]
+else:
+    if not _SANITIZER_PATH.is_file():
+        raise ImportError(
+            f"Required sanitizer file not found: {_SANITIZER_PATH}"
+        )
+
+    _sanitizer_spec = importlib.util.spec_from_file_location(
+        "_cyberghost_external_sanitizer", _SANITIZER_PATH
+    )
+    if _sanitizer_spec is None or _sanitizer_spec.loader is None:
+        raise ImportError(
+            f"Unable to load sanitizer from {_SANITIZER_PATH}"
+        )
+
+    _sanitizer_module = importlib.util.module_from_spec(_sanitizer_spec)
+    _sanitizer_spec.loader.exec_module(_sanitizer_module)
+
+sanitize_http = getattr(_sanitizer_module, "sanitize_http", None)
+classify_host = getattr(_sanitizer_module, "classify_host", None)
+if not callable(sanitize_http) or not callable(classify_host):
     raise ImportError(
-        f"Unable to import sanitizer from {_EVIDENCE_ROOT}: {exc}"
-    ) from exc
+        "External sanitizer must define callable sanitize_http() "
+        "and classify_host() functions"
+    )
 
 
 BURP_URL = "http://127.0.0.1:9876"
 MAX_OFFSET = 10000
 TRUNCATION_MARKER = "... (truncated)"
 
-
-
 server = Server(
     "cyberghost-sanitized-burp",
     version="0.1.0",
     instructions=(
         "Read-only Burp HTTP history access. "
-        "Only sanitized, complete records are returned. "
+        "Only sanitized, complete, in-scope records are returned. "
         "No active testing or request sending is available."
     ),
 )
@@ -51,8 +73,9 @@ async def list_tools(ctx, params):
             types.Tool(
                 name="get_sanitized_http_history",
                 description=(
-                    "Fetch one Burp HTTP history record, reject incomplete "
-                    "or truncated records, and return sanitized JSON only."
+                    "Fetch one Burp HTTP history record, reject incomplete, "
+                    "truncated, out-of-scope, or unknown-scope records, and "
+                    "return sanitized in-scope JSON only."
                 ),
                 inputSchema={
                     "type": "object",
@@ -123,8 +146,6 @@ async def fetch_record(offset):
             return json.loads(value)
 
 
-
-
 CYBERGHOST_HISTORY_REGEX = (
     r"(?i)cyberghost(?:vpn)?\.com|cyberghost\.app"
 )
@@ -162,7 +183,7 @@ async def fetch_history_records(count, offset):
             if len(id_blocks) != 1:
                 raise ValueError("Unexpected Burp ID response")
 
-            id_records = parse_history_items(id_blocks[0])
+            id_records = parse_history_items(id_blocks[0], max_items=count)
 
             for item in id_records:
                 record_id = item.get("id") if isinstance(item, dict) else None
@@ -276,8 +297,6 @@ async def fetch_history_records(count, offset):
     return records
 
 
-
-
 def sanitize_in_scope_record(record, source_name):
     request, response = validate_record(record)
 
@@ -308,7 +327,7 @@ def sanitize_in_scope_record(record, source_name):
     }
 
 
-def parse_history_items(raw_text):
+def parse_history_items(raw_text, max_items=None):
     if not isinstance(raw_text, str):
         raise ValueError("Invalid history response")
 
@@ -337,6 +356,8 @@ def parse_history_items(raw_text):
             raise ValueError("History item must be a JSON object")
 
         records.append(item)
+        if max_items is not None and len(records) > max_items:
+            raise ValueError("History response exceeds requested item count")
         position = end
 
     return records
@@ -389,16 +410,22 @@ async def call_tool(ctx, params):
             if record is None:
                 return error_result("No history record at this offset")
 
-            request, response = validate_record(record)
-
-            sanitized, report = sanitize_http(
-                request + "\n---RESPONSE---\n" + response,
+            result = sanitize_in_scope_record(
+                record,
                 source_name=f"burp_history_offset_{offset}",
             )
 
+            if result["status"] != "accepted":
+                # Do not return rejected sanitized data to the caller. The
+                # scope decision is enforced at the MCP boundary.
+                return error_result(
+                    "Record rejected: host is outside the permitted scope "
+                    "or its scope could not be established"
+                )
+
             output = {
-                "sanitized": sanitized,
-                "report": report,
+                "sanitized": result["sanitized"],
+                "report": result["report"],
             }
 
             return types.CallToolResult(
@@ -511,6 +538,7 @@ async def call_tool(ctx, params):
 
 server.add_request_handler("tools/list", types.PaginatedRequestParams, list_tools)
 server.add_request_handler("tools/call", types.CallToolRequestParams, call_tool)
+
 
 async def main():
     async with stdio_server() as (read_stream, write_stream):

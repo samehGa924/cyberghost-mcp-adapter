@@ -153,7 +153,7 @@ def _record(request_host="example.com", in_scope=True):
 
 _VALID_RECORD = _record(in_scope=True)
 _OUT_OF_SCOPE_RECORD = _record(in_scope=False)
-_SIMPLE_RECORD = _record(in_scope=False)
+_SIMPLE_RECORD = _record(in_scope=True)
 
 
 # ---------------------------------------------------------------------------
@@ -588,9 +588,10 @@ class ConfigurationTests(unittest.TestCase):
             self._clear_adapter_cache()
 
     def test_env_var_overrides_evidence_root(self):
-        """CYBERGHOST_EVIDENCE_ROOT environment variable overrides the default."""
+        """CYBERGHOST_EVIDENCE_ROOT overrides the default and restores the environment."""
         import os
 
+        previous = os.environ.get("CYBERGHOST_EVIDENCE_ROOT")
         os.environ["CYBERGHOST_EVIDENCE_ROOT"] = "/tmp/test_evidence_root"
         self._clear_adapter_cache()
         try:
@@ -599,8 +600,11 @@ class ConfigurationTests(unittest.TestCase):
 
             self.assertEqual(reconfigured_adapter._EVIDENCE_ROOT, "/tmp/test_evidence_root")
         finally:
-            del os.environ["CYBERGHOST_EVIDENCE_ROOT"]
             self._remove_fake_sanitizer()
+            if previous is None:
+                os.environ.pop("CYBERGHOST_EVIDENCE_ROOT", None)
+            else:
+                os.environ["CYBERGHOST_EVIDENCE_ROOT"] = previous
             self._clear_adapter_cache()
 
     def test_nonexistent_evidence_root_fails_closed(self):

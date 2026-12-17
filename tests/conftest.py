@@ -17,7 +17,6 @@ from unittest.mock import MagicMock
 # because the sanitizer is mocked in sys.modules below.
 os.environ.setdefault("CYBERGHOST_EVIDENCE_ROOT", "evidence")
 
-
 def _mock_sanitize_http(raw, source_name="test"):
     """Mock sanitizer that classifies based on the host in the input string."""
     raw_lower = str(raw).lower()
